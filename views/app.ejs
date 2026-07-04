@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMS - <%= page.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --sidebar-bg: #1B1C31;
+            --sidebar-hover: #2B2DFB;
+            --bg-color: #F4F7FE;
+            --text-main: #2B3674;
+            --text-muted: #A3AED0;
+            --card-radius: 20px;
+        }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-color); color: var(--text-main); margin: 0; padding: 0; }
+        
+        /* Sidebar */
+        .sidebar { position: fixed; width: 280px; height: 100vh; background: var(--sidebar-bg); color: white; display: flex; flex-direction: column; }
+        .sidebar .brand { padding: 30px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .sidebar .logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, #FF9C00, #FFC048); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; }
+        .sidebar-nav { padding: 20px 15px; flex: 1; overflow-y: auto; }
+        .nav-header { font-size: 11px; font-weight: 700; color: #757B96; letter-spacing: 1px; margin: 20px 0 10px 15px; }
+        .nav-link { color: #A0A5BA; padding: 12px 15px; border-radius: 12px; display: flex; align-items: center; gap: 12px; font-weight: 500; text-decoration: none; transition: 0.3s; margin-bottom: 5px; }
+        .nav-link:hover, .nav-link.active { background: var(--sidebar-hover); color: white; }
+        .nav-link i { font-size: 18px; width: 22px; text-align: center; }
+        
+        .trophy-card { background: linear-gradient(to right, #4F46E5, #6366F1); margin: 20px; border-radius: 16px; padding: 20px; text-align: center; position: relative; overflow: hidden; }
+        .trophy-card h6 { font-weight: 700; font-size: 14px; margin-bottom: 5px; }
+        .trophy-card p { font-size: 11px; opacity: 0.8; margin-bottom: 0; }
+        .logout-link { margin: 0 15px 20px; color: #FF4C61; font-weight: 600; text-align: center; padding: 12px; border-radius: 12px; background: rgba(255, 76, 97, 0.1); text-decoration: none; display: block; }
+        .logout-link:hover { background: #FF4C61; color: white; }
+
+        /* Main Content */
+        .main-content { margin-left: 280px; min-height: 100vh; display: flex; flex-direction: column; }
+        .top-navbar { padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .page-title h3 { margin: 0; font-weight: 700; font-size: 24px; }
+        .page-title p { margin: 0; color: var(--text-muted); font-size: 14px; font-weight: 500; }
+        .top-nav-actions { display: flex; align-items: center; gap: 15px; background: white; padding: 8px 15px; border-radius: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
+        .search-bar { border: none; background: #F4F7FE; border-radius: 20px; padding: 8px 15px; outline: none; font-size: 14px; width: 200px; }
+        .action-icon { width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-muted); cursor: pointer; text-decoration: none; position: relative; }
+        .action-icon:hover { background: #F4F7FE; }
+        .badge-dot { position: absolute; top: 5px; right: 5px; width: 14px; height: 14px; background: #FF4C61; color: white; border-radius: 50%; font-size: 9px; display: flex; align-items: center; justify-content: center; border: 2px solid white; }
+        
+        .content-area { padding: 10px 30px 40px; flex: 1; }
+        .card-custom { background: white; border-radius: var(--card-radius); box-shadow: 0 5px 20px rgba(0,0,0,0.03); border: none; padding: 25px; margin-bottom: 25px; }
+        
+        /* Dashboard Metric Cards */
+        .metric-card { border-radius: var(--card-radius); padding: 20px; color: white; display: flex; align-items: center; gap: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+        .metric-icon { width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        .bg-purple { background: linear-gradient(135deg, #6366F1, #818CF8); }
+        .bg-green { background: linear-gradient(135deg, #00B87C, #34D399); }
+        .bg-orange { background: linear-gradient(135deg, #FF9C00, #FBBF24); }
+        .bg-blue { background: linear-gradient(135deg, #0075FF, #3B82F6); }
+        .bg-pink { background: linear-gradient(135deg, #FF4C61, #FB7185); }
+
+        /* Tables & Forms */
+        .table { vertical-align: middle; }
+        .table th { color: var(--text-muted); font-size: 13px; font-weight: 600; text-transform: uppercase; border-bottom: 1px solid #E2E8F0; }
+        .table td { font-size: 14px; font-weight: 500; border-bottom: 1px solid #F1F5F9; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; }
+        .form-control, .form-select { border-radius: 12px; padding: 12px 15px; border: 1px solid #E2E8F0; background: #F8FAFC; }
+        .form-control:focus, .form-select:focus { border-color: #6366F1; box-shadow: none; background: white; }
+        .badge { padding: 6px 10px; border-radius: 8px; font-weight: 600; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="brand">
+        <div class="logo-icon">S</div>
+        <div>
+            <h5 class="m-0 font-weight-bold" style="font-size: 16px;">SMS</h5>
+            <small style="color: #757B96; font-size: 11px;">Management System</small>
+        </div>
+    </div>
+    
+    <div class="sidebar-nav">
+        <a href="/app?page=dashboard" class="nav-link <%= page === 'dashboard' ? 'active' : '' %>">
+            <i class="fas fa-home"></i> Dashboard
+        </a>
+
+        <% if (user.role === 'admin') { %>
+            <div class="nav-header">ACADEMIC</div>
+            <a href="/app?page=courses" class="nav-link <%= page === 'courses' ? 'active' : '' %>"><i class="fas fa-book"></i> Courses</a>
+            <a href="/app?page=subjects" class="nav-link <%= page === 'subjects' ? 'active' : '' %>"><i class="fas fa-layer-group"></i> Subjects</a>
+            
+            <div class="nav-header">USERS</div>
+            <a href="/app?page=manage_staff" class="nav-link <%= page === 'manage_staff' ? 'active' : '' %>"><i class="fas fa-chalkboard-teacher"></i> Manage Staff</a>
+            <a href="/app?page=manage_students" class="nav-link <%= page === 'manage_students' ? 'active' : '' %>"><i class="fas fa-user-graduate"></i> Manage Students</a>
+            
+            <div class="nav-header">REQUESTS & OTHERS</div>
+            <a href="/app?page=notifications" class="nav-link <%= page === 'notifications' ? 'active' : '' %>"><i class="fas fa-envelope-open-text"></i> Leave Requests</a>
+            <a href="/app?page=notify" class="nav-link <%= page === 'notify' ? 'active' : '' %>"><i class="fas fa-bullhorn"></i> Broadcast</a>
+        <% } %>
+
+        <% if (user.role === 'staff') { %>
+            <div class="nav-header">ACADEMIC</div>
+            <a href="/app?page=take_attendance" class="nav-link <%= page === 'take_attendance' ? 'active' : '' %>"><i class="fas fa-calendar-check"></i> Take Attendance</a>
+            <a href="/app?page=view_attendance" class="nav-link <%= page === 'view_attendance' ? 'active' : '' %>"><i class="fas fa-list-alt"></i> View Attendance</a>
+            <a href="/app?page=manage_exams" class="nav-link <%= page === 'manage_exams' ? 'active' : '' %>"><i class="fas fa-marker"></i> Manage Exams</a>
+            
+            <div class="nav-header">COMMUNICATION</div>
+            <a href="/app?page=apply_leave" class="nav-link <%= page === 'apply_leave' ? 'active' : '' %>"><i class="fas fa-plane-departure"></i> Apply Leave</a>
+            <a href="/app?page=staff_notifs" class="nav-link <%= page === 'staff_notifs' ? 'active' : '' %>"><i class="fas fa-bell"></i> Notifications</a>
+        <% } %>
+
+        <% if (user.role === 'student') { %>
+            <div class="nav-header">ACADEMIC</div>
+            <a href="/app?page=my_attendance" class="nav-link <%= page === 'my_attendance' ? 'active' : '' %>"><i class="fas fa-user-check"></i> My Attendance</a>
+            <a href="/app?page=exam_results" class="nav-link <%= page === 'exam_results' ? 'active' : '' %>"><i class="fas fa-graduation-cap"></i> Exam Results</a>
+            
+            <div class="nav-header">COMMUNICATION</div>
+            <a href="/app?page=apply_leave" class="nav-link <%= page === 'apply_leave' ? 'active' : '' %>"><i class="fas fa-plane-departure"></i> Apply Leave</a>
+            <a href="/app?page=student_notifs" class="nav-link <%= page === 'student_notifs' ? 'active' : '' %>"><i class="fas fa-bell"></i> Notifications</a>
+            <a href="/app?page=feedback" class="nav-link <%= page === 'feedback' ? 'active' : '' %>"><i class="fas fa-comment-dots"></i> Feedback</a>
+        <% } %>
+    </div>
+    
+    <div class="trophy-card">
+        <h6>Keep it up!</h6>
+        <p>You're doing great today.</p>
+    </div>
+    <a href="/logout" class="logout-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
+</div>
+
+<div class="main-content">
+    <div class="top-navbar">
+        <div class="page-title">
+            <p>Welcome back, <%= user.full_name %></p>
+            <h3><%= page.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) %></h3>
+        </div>
+        <div class="top-nav-actions">
+            <input type="text" class="search-bar" placeholder="Search...">
+            <a href="#" class="action-icon"><i class="fas fa-calendar-alt"></i></a>
+            <a href="#" class="action-icon"><i class="fas fa-bell"></i><span class="badge-dot">3</span></a>
+            <div class="d-flex align-items-center gap-2 px-2">
+                <img src="https://ui-avatars.com/api/?name=<%= user.full_name %>&background=6366F1&color=fff" class="avatar" style="width: 35px; height: 35px;" alt="User">
+                <div style="line-height: 1.2;">
+                    <div style="font-size: 13px; font-weight: 700;"><%= user.full_name %></div>
+                    <div style="font-size: 11px; color: var(--text-muted); text-transform: capitalize;"><%= user.role %></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-area">
+        <% if (success_msg) { %>
+            <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+                <i class="fas fa-check-circle me-2"></i> <%= success_msg %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <% } %>
+
+        <!-- PAGE CONTENT ROUTING -->
+        <% if (page === 'dashboard') { %>
+            <div class="row mb-4">
+                <div class="col"><div class="metric-card bg-purple"><div class="metric-icon"><i class="fas fa-book"></i></div><div><h3 class="m-0"><%= locals.total_courses || 0 %></h3><small>Total Courses</small></div></div></div>
+                <div class="col"><div class="metric-card bg-green"><div class="metric-icon"><i class="fas fa-layer-group"></i></div><div><h3 class="m-0"><%= locals.total_subjects || 0 %></h3><small>Total Subjects</small></div></div></div>
+                <div class="col"><div class="metric-card bg-orange"><div class="metric-icon"><i class="fas fa-check-circle"></i></div><div><h3 class="m-0"><%= user.role === 'student' ? ((locals.total_present/locals.total_total)*100||0).toFixed(0)+'%' : (locals.att_count||0) %></h3><small>Attendance</small></div></div></div>
+                <div class="col"><div class="metric-card bg-blue"><div class="metric-icon"><i class="fas fa-user-graduate"></i></div><div><h3 class="m-0"><%= locals.total_students || 0 %></h3><small>Total Students</small></div></div></div>
+                <div class="col"><div class="metric-card bg-pink"><div class="metric-icon"><i class="fas fa-chalkboard-teacher"></i></div><div><h3 class="m-0"><%= locals.total_staff || 0 %></h3><small>Total Staff</small></div></div></div>
+            </div>
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card-custom">
+                        <h5 class="mb-4 fw-bold">Attendance Overview</h5>
+                        <div style="position:relative; height:300px;"><canvas id="attendanceChart"></canvas></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card-custom">
+                        <h5 class="mb-4 fw-bold">Performance Metrics</h5>
+                        <div style="position:relative; height:300px; display:flex; justify-content:center;"><canvas id="performanceChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                document.addEventListener("DOMContentLoaded", function() {
+                    const ctx1 = document.getElementById('attendanceChart').getContext('2d');
+                    new Chart(ctx1, {
+                        type: 'line',
+                        data: {
+                            labels: ['May 1', 'May 5', 'May 10', 'May 15', 'May 20', 'May 25', 'May 31'],
+                            datasets: [
+                                { label: 'Present', data: [85, 88, 82, 90, 89, 92, 95], borderColor: '#00B87C', tension: 0.4, fill: false },
+                                { label: 'Absent', data: [15, 12, 18, 10, 11, 8, 5], borderColor: '#FF4C61', tension: 0.4, fill: false }
+                            ]
+                        }, options: { maintainAspectRatio: false }
+                    });
+                    const ctx2 = document.getElementById('performanceChart').getContext('2d');
+                    new Chart(ctx2, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Excellent', 'Good', 'Needs Work'],
+                            datasets: [{ data: [45, 35, 20], backgroundColor: ['#00B87C', '#3B82F6', '#FF4C61'], borderWidth: 0 }]
+                        }, options: { maintainAspectRatio: false, cutout: '70%' }
+                    });
+                });
+            </script>
+        
+        <% } else if (page === 'courses' || page === 'subjects') { %>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card-custom">
+                        <h5 class="mb-4 fw-bold">Add <%= page === 'courses' ? 'Course' : 'Subject' %></h5>
+                        <form action="/app?page=<%= page %>" method="POST">
+                            <input type="hidden" name="action" value="<%= page === 'courses' ? 'add_course' : 'add_subject' %>">
+                            <div class="mb-3">
+                                <label>Name</label>
+                                <input type="text" name="name" class="form-control" required>
+                            </div>
+                            <% if (page === 'subjects') { %>
+                                <div class="mb-4">
+                                    <label>Course</label>
+                                    <select name="course_id" class="form-select" required>
+                                        <% courses.forEach(c => { %> <option value="<%= c._id %>"><%= c.name %></option> <% }) %>
+                                    </select>
+                                </div>
+                            <% } %>
+                            <button type="submit" class="btn btn-primary rounded-3 w-100" style="background: #6366F1; border:none;">Add Now</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card-custom">
+                        <h5 class="mb-4 fw-bold"><%= page === 'courses' ? 'Courses' : 'Subjects' %> List</h5>
+                        <table class="table">
+                            <thead><tr><th>Name</th><% if(page==='subjects'){ %><th>Course</th><% } %><th>Action</th></tr></thead>
+                            <tbody>
+                                <% if(page==='courses') { courses.forEach(item => { %>
+                                    <tr>
+                                        <td><%= item.name %></td>
+                                        <td><a href="/app?page=<%= page %>&delete=true&table=courses&id=<%= item._id %>" class="btn btn-sm btn-danger rounded-3"><i class="fas fa-trash"></i></a></td>
+                                    </tr>
+                                <% }) } else { subjects.forEach(item => { %>
+                                    <tr>
+                                        <td><%= item.name %></td>
+                                        <td><%= item.course_id ? item.course_id.name : '-' %></td>
+                                        <td><a href="/app?page=<%= page %>&delete=true&table=subjects&id=<%= item._id %>" class="btn btn-sm btn-danger rounded-3"><i class="fas fa-trash"></i></a></td>
+                                    </tr>
+                                <% }) } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        <% } else if (page === 'manage_staff' || page === 'manage_students') { %>
+            <div class="card-custom">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="m-0 fw-bold"><%= page === 'manage_staff' ? 'Staff Directory' : 'Student Directory' %></h5>
+                    <button class="btn btn-primary rounded-3" style="background: #6366F1; border:none;" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                        <i class="fas fa-plus"></i> Add New
+                    </button>
+                </div>
+                <table class="table table-hover">
+                    <thead><tr><th>User</th><th>Email</th><th>Gender</th><% if(page==='manage_students'){ %><th>Course</th><% } %><th>Action</th></tr></thead>
+                    <tbody>
+                        <% const userList = page === 'manage_staff' ? locals.staffs : locals.students; %>
+                        <% userList.forEach(u => { %>
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="https://ui-avatars.com/api/?name=<%= u.full_name %>&background=random&color=fff" class="avatar">
+                                        <span class="fw-bold"><%= u.full_name %></span>
+                                    </div>
+                                </td>
+                                <td><%= u.email %></td>
+                                <td><%= u.gender %></td>
+                                <% if(page==='manage_students'){ %><td><%= u.course_id ? u.course_id.name : '-' %></td><% } %>
+                                <td><a href="/app?page=<%= page %>&delete=true&table=<%= page==='manage_staff'?'staff':'students' %>&id=<%= u._id %>" class="btn btn-sm btn-danger rounded-3"><i class="fas fa-trash"></i></a></td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="modal fade" id="addUserModal" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content border-0 rounded-4">
+                        <form action="/app?page=<%= page %>" method="POST">
+                            <input type="hidden" name="action" value="<%= page === 'manage_staff' ? 'add_staff' : 'add_student' %>">
+                            <div class="modal-header border-0 pb-0"><h5 class="fw-bold">Add New <%= page === 'manage_staff' ? 'Staff' : 'Student' %></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                            <div class="modal-body">
+                                <input type="text" name="full_name" class="form-control mb-3" placeholder="Full Name" required>
+                                <input type="email" name="email" class="form-control mb-3" placeholder="Email Address" required>
+                                <select name="gender" class="form-select mb-3" required><option value="Male">Male</option><option value="Female">Female</option></select>
+                                <% if (page === 'manage_students') { %>
+                                    <select name="course_id" class="form-select mb-3" required><% courses.forEach(c => { %><option value="<%= c._id %>"><%= c.name %></option><% }) %></select>
+                                <% } %>
+                                <textarea name="address" class="form-control mb-3" placeholder="Address"></textarea>
+                                <small class="text-muted d-block mb-2">Default Password: 123456</small>
+                            </div>
+                            <div class="modal-footer border-0 pt-0">
+                                <button type="submit" class="btn btn-primary w-100 rounded-3" style="background: #6366F1; border:none;">Save User</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+        <% } else if (page === 'manage_attendance' || page === 'take_attendance') { %>
+            <div class="card-custom">
+                <h5 class="mb-4 fw-bold">Take / Update Attendance</h5>
+                <form action="/app" method="GET" class="row g-3 mb-4">
+                    <input type="hidden" name="page" value="<%= page %>">
+                    <div class="col-md-3"><input type="date" name="fetch_date" class="form-control" value="<%= locals.fetch_date || '' %>" required></div>
+                    <div class="col-md-4">
+                        <select name="fetch_course" class="form-select" required>
+                            <option value="">Select Course...</option>
+                            <% courses.forEach(c => { %><option value="<%= c._id %>" <%= locals.fetch_course == c._id ? 'selected':'' %>><%= c.name %></option><% }) %>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="fetch_subject" class="form-select" required>
+                            <option value="">Select Subject...</option>
+                            <% subjects.forEach(s => { %><option value="<%= s._id %>" <%= locals.fetch_subject == s._id ? 'selected':'' %>><%= s.name %></option><% }) %>
+                        </select>
+                    </div>
+                    <div class="col-md-2"><button type="submit" class="btn btn-dark w-100 rounded-3">Fetch</button></div>
+                </form>
+
+                <% if (fetched_students && fetched_students.length > 0) { %>
+                    <form action="/app?page=<%= page %>" method="POST">
+                        <input type="hidden" name="action" value="save_attendance">
+                        <input type="hidden" name="date" value="<%= fetch_date %>">
+                        <input type="hidden" name="course_id" value="<%= fetch_course %>">
+                        <input type="hidden" name="subject_id" value="<%= fetch_subject %>">
+                        <table class="table table-hover">
+                            <thead><tr><th>Student</th><th>Status</th></tr></thead>
+                            <tbody>
+                                <% fetched_students.forEach(s => { %>
+                                    <tr>
+                                        <td class="fw-bold"><%= s.full_name %></td>
+                                        <td>
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="radio" name="attendance[<%= s._id %>]" value="Present" <%= existing_attendance[s._id] !== 'Absent' ? 'checked' : '' %>> Present
+                                            </div>
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="radio" name="attendance[<%= s._id %>]" value="Absent" <%= existing_attendance[s._id] === 'Absent' ? 'checked' : '' %>> Absent
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                        <button type="submit" class="btn btn-success mt-3 rounded-3 px-4">Save Attendance</button>
+                    </form>
+                <% } else if (locals.fetch_date) { %>
+                    <div class="alert alert-info rounded-3">No students found in this course.</div>
+                <% } %>
+            </div>
+
+        <% } else if (page === 'manage_exams') { %>
+            <div class="card-custom">
+                <h5 class="mb-4 fw-bold">Manage Exam Scores</h5>
+                <form action="/app" method="GET" class="row g-3 mb-4">
+                    <input type="hidden" name="page" value="manage_exams">
+                    <div class="col-md-5">
+                        <select name="fetch_course" class="form-select" required>
+                            <option value="">Course...</option>
+                            <% courses.forEach(c => { %><option value="<%= c._id %>" <%= locals.fetch_course == c._id ? 'selected':'' %>><%= c.name %></option><% }) %>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <select name="fetch_subject" class="form-select" required>
+                            <option value="">Subject...</option>
+                            <% subjects.forEach(s => { %><option value="<%= s._id %>" <%= locals.fetch_subject == s._id ? 'selected':'' %>><%= s.name %></option><% }) %>
+                        </select>
+                    </div>
+                    <div class="col-md-2"><button type="submit" class="btn btn-dark w-100 rounded-3">Fetch</button></div>
+                </form>
+
+                <% if (exam_students && exam_students.length > 0) { %>
+                    <form action="/app?page=manage_exams" method="POST">
+                        <input type="hidden" name="action" value="save_scores">
+                        <input type="hidden" name="subject_id" value="<%= fetch_subject %>">
+                        <table class="table">
+                            <thead><tr><th>Student</th><th>Score (out of 100)</th></tr></thead>
+                            <tbody>
+                                <% exam_students.forEach(s => { %>
+                                    <tr>
+                                        <td class="fw-bold"><%= s.full_name %></td>
+                                        <td><input type="number" min="0" max="100" name="score[<%= s._id %>]" class="form-control w-50" value="<%= existing_scores[s._id] !== undefined ? existing_scores[s._id] : '' %>" placeholder="Score"></td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                        <button type="submit" class="btn btn-primary rounded-3 px-4" style="background: #6366F1; border:none;">Save Scores</button>
+                    </form>
+                <% } %>
+            </div>
+
+        <% } else if (page === 'apply_leave') { %>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card-custom">
+                        <h5 class="mb-4 fw-bold">Request Leave</h5>
+                        <form action="/app?page=apply_leave" method="POST">
+                            <input type="hidden" name="action" value="apply_leave">
+                            <input type="date" name="date" class="form-control mb-3" required>
+                            <textarea name="message" class="form-control mb-3" rows="4" placeholder="Reason for leave" required></textarea>
+                            <button type="submit" class="btn btn-primary w-100 rounded-3" style="background: #6366F1; border:none;">Submit Request</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card-custom">
+                        <h5 class="mb-4 fw-bold">My Leave History</h5>
+                        <table class="table">
+                            <thead><tr><th>Date</th><th>Reason</th><th>Status</th></tr></thead>
+                            <tbody>
+                                <% my_leaves.forEach(l => { %>
+                                    <tr>
+                                        <td><%= l.date %></td>
+                                        <td><%= l.message %></td>
+                                        <td>
+                                            <% if(l.status==='Approved'){ %><span class="badge bg-success">Approved</span>
+                                            <% } else if(l.status==='Declined'){ %><span class="badge bg-danger">Declined</span>
+                                            <% } else { %><span class="badge bg-warning text-dark">Pending</span><% } %>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        <% } else if (page === 'notifications') { %>
+            <div class="card-custom">
+                <h5 class="mb-4 fw-bold">Leave Requests</h5>
+                <table class="table table-hover">
+                    <thead><tr><th>User</th><th>Role</th><th>Date</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody>
+                        <% leaves.forEach(l => { %>
+                            <tr>
+                                <td class="fw-bold"><%= l.user_id ? l.user_id.full_name : 'Unknown' %></td>
+                                <td><span class="badge bg-secondary text-capitalize"><%= l.role %></span></td>
+                                <td><%= l.date %></td>
+                                <td><%= l.message %></td>
+                                <td>
+                                    <% if(l.status==='Approved'){ %><span class="badge bg-success">Approved</span>
+                                    <% } else if(l.status==='Declined'){ %><span class="badge bg-danger">Declined</span>
+                                    <% } else { %><span class="badge bg-warning text-dark">Pending</span><% } %>
+                                </td>
+                                <td>
+                                    <% if(l.status==='Pending'){ %>
+                                        <div class="d-flex gap-2">
+                                            <form action="/app?page=notifications" method="POST" class="d-inline">
+                                                <input type="hidden" name="action" value="update_leave"><input type="hidden" name="leave_id" value="<%= l._id %>"><input type="hidden" name="status" value="Approved">
+                                                <button type="submit" class="btn btn-sm btn-success rounded-3"><i class="fas fa-check"></i></button>
+                                            </form>
+                                            <form action="/app?page=notifications" method="POST" class="d-inline">
+                                                <input type="hidden" name="action" value="update_leave"><input type="hidden" name="leave_id" value="<%= l._id %>"><input type="hidden" name="status" value="Declined">
+                                                <button type="submit" class="btn btn-sm btn-danger rounded-3"><i class="fas fa-times"></i></button>
+                                            </form>
+                                        </div>
+                                    <% } else { %> - <% } %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+
+        <% } else if (page === 'notify') { %>
+            <div class="card-custom" style="max-width: 600px;">
+                <h5 class="mb-4 fw-bold">Broadcast Notification</h5>
+                <form action="/app?page=notify" method="POST">
+                    <input type="hidden" name="action" value="send_notification">
+                    <div class="mb-3">
+                        <label>Audience</label>
+                        <select name="type" class="form-select" required>
+                            <option value="student">Students</option>
+                            <option value="staff">Staff</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label>Message</label>
+                        <textarea name="message" class="form-control" rows="4" required placeholder="Type important notice here..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary rounded-3 w-100" style="background: #6366F1; border:none;"><i class="fas fa-paper-plane me-2"></i>Send Notice</button>
+                </form>
+            </div>
+
+        <% } else if (page === 'staff_notifs' || page === 'student_notifs') { %>
+            <div class="card-custom">
+                <h5 class="mb-4 fw-bold">Official Notifications</h5>
+                <% if (notifs && notifs.length > 0) { %>
+                    <div class="d-flex flex-column gap-3">
+                        <% notifs.forEach(n => { %>
+                            <div class="p-4 rounded-4" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; min-width:40px;"><i class="fas fa-bell"></i></div>
+                                    <div>
+                                        <p class="m-0 text-dark fw-medium" style="font-size: 15px;"><%= n.message %></p>
+                                        <small class="text-muted"><%= new Date(n.created_at).toLocaleString() %></small>
+                                    </div>
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+                <% } else { %>
+                    <div class="alert alert-secondary rounded-3">No new notices.</div>
+                <% } %>
+            </div>
+
+        <% } else if (page === 'view_attendance' || page === 'my_attendance') { %>
+            <div class="card-custom">
+                <h5 class="mb-4 fw-bold">Attendance Logs</h5>
+                <table class="table table-hover">
+                    <thead><tr><% if(page==='view_attendance'){ %><th>Student</th><% } %><th>Date</th><th>Subject</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <% const logData = page==='view_attendance' ? locals.logs : locals.my_att; %>
+                        <% logData.forEach(a => { %>
+                            <tr>
+                                <% if(page==='view_attendance'){ %><td class="fw-bold"><%= a.student_id ? a.student_id.full_name : '-' %></td><% } %>
+                                <td><%= a.date %></td>
+                                <td><%= a.subject_id ? a.subject_id.name : '-' %></td>
+                                <td>
+                                    <% if(a.status==='Present'){ %><span class="badge bg-success rounded-pill px-3">Present</span>
+                                    <% } else { %><span class="badge bg-danger rounded-pill px-3">Absent</span><% } %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+
+        <% } else if (page === 'exam_results') { %>
+            <div class="card-custom">
+                <h5 class="mb-4 fw-bold">My Academic Performance</h5>
+                <div class="row">
+                    <% if (scores && scores.length > 0) { %>
+                        <% scores.forEach(s => { %>
+                            <div class="col-md-4 mb-4">
+                                <div class="p-4 rounded-4 text-center" style="background: white; border: 1px solid #E2E8F0; border-top: 4px solid #6366F1; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+                                    <h6 class="text-muted text-uppercase fw-bold mb-3"><%= s.subject_id ? s.subject_id.name : 'Unknown' %></h6>
+                                    <div style="font-size: 40px; font-weight: 800; color: #2B3674;"><%= s.score %></div>
+                                    <span class="text-muted small">out of 100</span>
+                                </div>
+                            </div>
+                        <% }) %>
+                    <% } else { %>
+                        <div class="col-12"><div class="alert alert-info rounded-3">No exam scores available yet.</div></div>
+                    <% } %>
+                </div>
+            </div>
+
+        <% } else if (page === 'feedback') { %>
+            <div class="card-custom" style="max-width: 600px;">
+                <h5 class="mb-4 fw-bold">Submit Feedback / Grievance</h5>
+                <form action="/app?page=feedback" method="POST">
+                    <input type="hidden" name="action" value="send_feedback">
+                    <textarea name="message" class="form-control mb-4" rows="5" required placeholder="Tell us how we can improve..."></textarea>
+                    <button type="submit" class="btn btn-primary w-100 rounded-3" style="background: #6366F1; border:none;">Submit Feedback</button>
+                </form>
+            </div>
+        <% } %>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
